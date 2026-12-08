@@ -1,0 +1,21 @@
+# 机密：红线（手册 §7）——.env 含 appid/secret/API key，绝不可入库
+.env
+
+# 本地持久队列（sqlite，含消息内容）
+outbox.db
+outbox.db-wal
+outbox.db-shm
+*.db
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 系统/编辑器
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,17 @@
+[Unit]
+Description=Yuritrade TradeBot (QQ bridge, research_only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=minds
+WorkingDirectory=/home/minds/yuritrade-tradebot
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=/home/minds/yuritrade-tradebot/.env
+ExecStart=/home/minds/yuritrade-tradebot/.venv/bin/python -m tradebot.bot
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
