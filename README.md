@@ -10,9 +10,16 @@ research_only——真实交易永远人工，本 bot 只收发消息与上报�
 QQ 平台 --POST /tradebot/callback(Ed25519 验签)--> caddy(443/TLS) --> tradebot(127.0.0.1:8791)
 tradebot --30s 轮询--> 后端 /outbox/pending（qq:ops / qq:strategy）--> QQ 群（主动消息）
 成交上报：QQ 消息(群at/私聊) --> 确定性正则解析 --> 后端 /real-trades（幂等）--> 复述回复
+事件分流：QQ 事件统一进 tradebot —— 白名单成交句型本地消化(F4)；其余事件
+          （对话/陌生人/其他事件）原样透传(带签名头) --> 后端 /callback（v140/v141 LLM 对话）
 ```
 
-- 事件接收：webhook.py（验签、op=13 回调地址验证、msg_id 去重防平台重复投递）
+> 一个 QQ 机器人只能配一个回调地址。tradebot 是统一入口：回调地址保持
+> `https://trade.mindmine.site/tradebot/callback` 不变，后端 LLM 通过
+> `TRADEBOT_FORWARD_URL`（默认 `http://127.0.0.1:8899/callback`）接收透传事件，
+> 验签逻辑复用原始签名头，无需改动平台配置。透传关闭（留空）则行为同纯 tradebot。
+
+- 事件接收：webhook.py（验签、op=13 回调地址验证、msg_id 去重、成交/对话事件分流透传）
 - 事件发送：qqapi.py（access_token 缓存刷新；带 msg_id=被动回复，免主动限额）
 - 本地持久队列：store.py（sqlite，重启不丢；回写失败自动补写防后端重投）
 - 成交解析：trade_parser.py（三句型确定性正则，无 LLM）

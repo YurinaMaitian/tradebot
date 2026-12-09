@@ -2,6 +2,11 @@
 
 受托实现方回签。交付物：bot 源码（tradebot/ + tests/）、unit 文件、.env.example、本回签。
 
+**变更记录（2026-12-09）**：QQ 事件统一入口 + 透传。一个机器人只能有一个回调地址；
+为与 v140/v141 后端 LLM 对话共存，tradebot 收到事件后分流：白名单成交句型本地 F4 消化
+（不透传，避免 LLM 重复回复），其余事件原始 body+签名头透传 `TRADEBOT_FORWARD_URL`
+（默认 http://127.0.0.1:8899/callback，同机直连）。回调地址不变、平台配置零改动。
+
 **变更记录（2026-12-08）**：接收方式由 WebSocket 改为 **Webhook**（项目方决策：
 已有 caddy TLS、不希望维护长连接）。发送/outbox/上报逻辑零改动；
 新增 Ed25519 验签（qqsign.py，对齐官方"安全和授权"算法）、op=13 回调验证、
@@ -11,7 +16,7 @@
 
 | # | 功能 | 结论 | 实现说明 |
 |---|---|---|---|
-| F1 | QQ 消息接收 | PASS（webhook 版） | POST /qq/callback；Ed25519 验签不过一律 401；op=13 自动应答；收群 at/私聊各打一行日志 |
+| F1 | QQ 消息接收 | PASS（webhook 版） | POST /tradebot/callback；Ed25519 验签不过一律 401；op=13 自动应答；事件分流：成交句型本地消化、其余透传后端 LLM |
 | F2 | 轮询投递双渠道 | PASS | 30s（可配 30~60）周期各拉 limit=20；成功回写 sent |
 | F3 | 失败重试退避 | PASS | 30/60/120s 封顶退避，连续 5 次 → 回写 ok:false + failed |
 | F4 | 成交解析上报 | PASS（有歧义见 Q1） | 三句型确定性正则；client_report_id=qq:<消息id> 本地+服务端双幂等 |

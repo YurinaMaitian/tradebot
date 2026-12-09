@@ -56,7 +56,10 @@ class TradeBot:
                          self.cfg.QQ_API_BASE)
         app = make_app(self.cfg.QQ_BOT_SECRET, self._on_event,
                        self.store.event_processed, self.store.mark_event_processed,
-                       callback_path=self.cfg.CALLBACK_PATH)
+                       callback_path=self.cfg.CALLBACK_PATH,
+                       forward_url=self.cfg.FORWARD_URL,
+                       forward_session=self._http,
+                       should_consume=self._should_consume)
         self._runner = web.AppRunner(app)
         await self._runner.setup()
         site = web.TCPSite(self._runner, self.cfg.WEBHOOK_HOST, self.cfg.WEBHOOK_PORT)
@@ -150,6 +153,20 @@ class TradeBot:
         if not group_openid:
             raise RuntimeError(f"channel {channel} 未配置群 openid")
         return await self._qq.post_group_message(group_openid, content, msg_seq=msg_seq)
+
+    # ---------- 事件分流：白名单成交句型本地消化，其余透传后端 LLM ----------
+    def _should_consume(self, event_type: str, d: dict) -> bool:
+        if event_type not in ("GROUP_AT_MESSAGE_CREATE", "C2C_MESSAGE_CREATE"):
+            return False
+        if event_type == "GROUP_AT_MESSAGE_CREATE":
+            text = AT_MENTION.sub("", d.get("content") or "").strip()
+            author = (d.get("author") or {}).get("member_openid", "")
+        else:
+            text = (d.get("content") or "").strip()
+            author = (d.get("author") or {}).get("user_openid", "")
+        if author not in self.cfg.QQ_WHITELIST_OPENIDS:
+            return False
+        return parse_trade(text) is not None
 
     # ---------- F1/F7：事件分发（webhook op=0） ----------
     async def _on_event(self, event_type: str, d: dict):

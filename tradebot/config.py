@@ -27,6 +27,7 @@ class Config:
     WEBHOOK_PORT: int
     CALLBACK_PATH: str          # webhook 路径（caddy 反代同一路径进来）
     PUBLIC_BASE_URL: str        # 仅用于日志打印完整回调地址
+    FORWARD_URL: str            # 非成交事件透传给 Yuritrade 后端的地址（空=关闭透传）
 
     @classmethod
     def load(cls) -> "Config":
@@ -51,4 +52,6 @@ class Config:
         cfg.WEBHOOK_PORT = int(os.environ.get("TRADEBOT_WEBHOOK_PORT", "8791"))
         cfg.CALLBACK_PATH = os.environ.get("TRADEBOT_CALLBACK_PATH", "/tradebot/callback")
         cfg.PUBLIC_BASE_URL = os.environ.get("TRADEBOT_PUBLIC_BASE_URL", "").rstrip("/")
+        # 透传目标：Yuritrade 后端 QQ 回调（同机直连，如 http://127.0.0.1:8899/callback）
+        cfg.FORWARD_URL = os.environ.get("TRADEBOT_FORWARD_URL", "").strip()
         return cfg
